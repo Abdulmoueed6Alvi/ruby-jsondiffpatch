@@ -50,4 +50,4 @@ jobs:
       - name: Test with only the standard library (no diff_match_patch_es)
         env:
           JSONDIFFPATCH_REQUIRE_JS: "1"
-        run: ruby -w -Itest -Ilib -e 'Dir["test/*_test.rb"].each { |f| require_relative f }'
+        run: ruby -w -Itest -Ilib -e 'Dir["test/*_test.rb"].each { |f| require File.expand_path(f) }'
