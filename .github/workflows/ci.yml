@@ -1,0 +1,53 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        ruby: ["3.1", "3.2", "3.3", "3.4"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: ${{ matrix.ruby }}
+          bundler-cache: true
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install jsondiffpatch for the compatibility tests
+        working-directory: test/js
+        run: npm install --no-audit --no-fund
+      - name: Test
+        env:
+          JSONDIFFPATCH_REQUIRE_JS: "1"
+        run: bundle exec rake test
+      - name: Build the gem
+        run: gem build jsondiffpatch.gemspec
+
+  test-without-text-diffs:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: "3.0"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install jsondiffpatch for the compatibility tests
+        working-directory: test/js
+        run: npm install --no-audit --no-fund
+      - name: Test with only the standard library (no diff_match_patch_es)
+        env:
+          JSONDIFFPATCH_REQUIRE_JS: "1"
+        run: ruby -w -Itest -Ilib -e 'Dir["test/*_test.rb"].each { |f| require_relative f }'
